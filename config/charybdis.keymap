@@ -33,6 +33,7 @@
 #define SCROLL 5
 #define SNIPING 6
 #define GAMING 7
+#define BOOTL 8 /* service layer: bootloaders / resets */
 
 / {
   behaviors {
@@ -61,6 +62,16 @@
       #binding-cells = <0>;
       tapping-term-ms = <200>;
       bindings = <&kp LALT>, <&kp LC(LS(Z))>;
+    };
+
+    // Auto Shift ~170ms: hold sends shifted keycode, tap sends normal
+    as: auto_shift {
+      compatible = "zmk,behavior-hold-tap";
+      #binding-cells = <2>;
+      tapping-term-ms = <170>;
+      flavor = "tap-preferred";
+      quick-tap-ms = <0>;
+      bindings = <&kp>, <&kp>;
     };
 
     // Home row mods - Left hand
@@ -169,6 +180,22 @@
       bindings = <&tog GAMING>;
     };
 
+    // Open the BOOT layer: positions 0 + 11 (the two top corner keys) together
+    combo_boot_layer {
+      timeout-ms = <200>;
+      key-positions = <0 11>;
+      bindings = <&to BOOTL>;
+    };
+
+    // Only on the BOOT layer: the two inner top keys -> DONGLE bootloader
+    // (combos always run on the central = the dongle)
+    combo_boot_dongle {
+      timeout-ms = <200>;
+      key-positions = <5 6>;
+      layers = <BOOTL>;
+      bindings = <&bootloader>;
+    };
+
   };
 
   keymap {
@@ -198,7 +225,7 @@
       display-name = "Base";
       bindings = <
 // ╭─────────────┬─────────────┬─────────────┬─────────────┬─────────────┬─────────────╮   ╭─────────────┬─────────────┬─────────────┬─────────────┬─────────────┬─────────────╮
-    &kp ESC       &kp N1        &kp N2        &kp N3        &kp N4        &kp N5            &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
+    &kp ESC       &kp N1        &kp N2        &kp N3        &kp N4        &kp N5            &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &as LS(GRAVE) GRAVE
 // ├─────────────┼─────────────┼─────────────┼─────────────┼─────────────┼─────────────┤   ├─────────────┼─────────────┼─────────────┼─────────────┼─────────────┼─────────────┤
     &kp TAB       &kp Q         &kp W         &kp E         &kp R         &kp T             &kp Y         &kp U         &kp I         &kp O         &kp P         &kp BSLH
 // ├─────────────┼─────────────┼─────────────┼─────────────┼─────────────┼─────────────┤   ├─────────────┼─────────────┼─────────────┼─────────────┼─────────────┼─────────────┤
@@ -342,6 +369,24 @@
 //               ╭─────────────┬─────────────┬─────────────┬─────────────┬─────────────╮   ╭─────────────┬─────────────┬─────────────╮
                   &trans        &trans        &kp SPACE     &trans        &trans            &trans        &trans        &trans
 //               ╰─────────────┴─────────────┴─────────────┴─────────────┴─────────────╯   ╰─────────────┴─────────────┴─────────────╯
+      >;
+    };
+
+    /* Layer 8 - service layer. Open with positions 0 + 11 (top corner keys) together.
+     * Keys on a half act on THAT half (source-specific behaviors):
+     *   top-left corner  = LEFT half bootloader   top-right corner = RIGHT half bootloader
+     *   row 2 corners    = soft reset of that half
+     *   inner top keys together (pos 5+6, combo) = DONGLE bootloader
+     *   bottom corners   = back to BASE */
+    boot_layer {
+      label = "BOOT";
+      display-name = "Boot";
+      bindings = <
+    &bootloader   &none         &none         &none         &none         &none   &none         &none         &none         &none         &none         &bootloader
+    &sys_reset    &none         &none         &none         &none         &none   &none         &none         &none         &none         &none         &sys_reset
+    &none         &none         &none         &none         &none         &none   &none         &none         &none         &none         &none         &none
+    &to BASE      &none         &none         &none         &none         &none   &none         &none         &none         &none         &none         &to BASE
+                  &none         &none         &none         &none         &none            &none         &none         &none
       >;
     };
   };
